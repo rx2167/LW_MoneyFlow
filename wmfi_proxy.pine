@@ -4,6 +4,7 @@ indicator("WMFI Proxy", shorttitle = "WMFI Proxy", overlay = false, max_bars_bac
 // Reverse-engineered approximation of the Williams Money Flow Index.
 // ratio = sum(close - open, 13) / sum(high - low, 13)
 // index = 100 * (highest(ratio, 100) - ratio) / (highest(ratio, 100) - lowest(ratio, 100))
+// The plotted index is clamped to 0-100.
 
 length    = input.int(13, "Flow length", minval = 1)
 normLen   = input.int(100, "Normalization length", minval = 2)
@@ -31,9 +32,14 @@ top    = isLegacy ? (barsBack <= 5000 ? legacyHi : na) : hi
 bottom = isLegacy ? (barsBack <= 5000 ? legacyLo : na) : lo
 
 span  = top - bottom
-index = span > 0 ? 100 * (top - ratio) / span : na
+raw   = span > 0 ? 100 * (top - ratio) / span : na
+index = na(raw) ? na : math.max(0.0, math.min(100.0, raw))
 
 plot(index, "WMFI Proxy", color = color.red, linewidth = 2)
+
+// Invisible anchors keep the pane scale fixed at 0-100.
+plot(0, "Scale floor", color = color.new(color.gray, 100), display = display.pane, editable = false)
+plot(100, "Scale ceiling", color = color.new(color.gray, 100), display = display.pane, editable = false)
 hline(upper, "Upper level", color = color.green, linestyle = hline.style_solid, linewidth = 2)
 hline(lower, "Lower level", color = color.red, linestyle = hline.style_solid, linewidth = 2)
 

@@ -20,6 +20,8 @@ The ratio measures how much of the last 13 bars' range was covered by the open-t
 - **Current (rolling)**, the default. Each bar uses the 100-bar high and low ending on that bar. This matches the October 2026 StockCharts SharpCharts and stays between 0 and 100.
 - **Legacy ACP.** For a bar that sits `d` bars before the last bar on the chart, the 100-bar window ends `d` bars earlier still. This reproduces the 2020–2024 StockChartsACP charts, including readings above 100 and below 0. The latest bar has the same value in both modes.
 
+In both modes the plotted index is clamped to 0–100, and invisible plots at 0 and 100 keep the pane scale anchored to that range. The fit figures below were measured before this clamp was added.
+
 ### Fit quality
 
 Each reference line was digitized from the chart image and compared with the formula computed on Yahoo Finance OHLC data. MAE is the mean absolute error in index points.
