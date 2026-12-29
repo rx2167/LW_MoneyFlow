@@ -1,0 +1,41 @@
+//@version=6
+indicator("WMFI Proxy", shorttitle = "WMFI Proxy", overlay = false, max_bars_back = 5000)
+
+// Reverse-engineered approximation of the Williams Money Flow Index.
+// ratio = sum(close - open, 13) / sum(high - low, 13)
+// index = 100 * (highest(ratio, 100) - ratio) / (highest(ratio, 100) - lowest(ratio, 100))
+
+length    = input.int(13, "Flow length", minval = 1)
+normLen   = input.int(100, "Normalization length", minval = 2)
+mode      = input.string("Current (rolling)", "Normalization", options = ["Current (rolling)", "Legacy ACP"], tooltip = "Current (rolling) matches 2026 StockCharts SharpCharts and does not repaint. Legacy ACP reproduces the 2020-2024 StockChartsACP charts, but its history shifts every time a new bar appears.")
+useVolume = input.bool(false, "Weight by volume", tooltip = "Off by default. The recovered formula uses price only, and volume weighting fits the reference charts worse.")
+upper     = input.float(74, "Upper level")
+lower     = input.float(26, "Lower level")
+
+weight = useVolume ? nz(volume) : 1.0
+flow   = math.sum((close - open) * weight, length)
+range_ = math.sum((high - low) * weight, length)
+ratio  = range_ > 0 ? flow / range_ : na
+
+hi = ta.highest(ratio, normLen)
+lo = ta.lowest(ratio, normLen)
+
+// Legacy ACP: the normalization window ends as many bars before this bar
+// as this bar sits before the last bar on the chart.
+barsBack = last_bar_index - bar_index
+legacyHi = hi[math.min(barsBack, 5000)]
+legacyLo = lo[math.min(barsBack, 5000)]
+
+isLegacy = mode == "Legacy ACP"
+top    = isLegacy ? (barsBack <= 5000 ? legacyHi : na) : hi
+bottom = isLegacy ? (barsBack <= 5000 ? legacyLo : na) : lo
+
+span  = top - bottom
+index = span > 0 ? 100 * (top - ratio) / span : na
+
+plot(index, "WMFI Proxy", color = color.red, linewidth = 2)
+hline(upper, "Upper level", color = color.green, linestyle = hline.style_solid, linewidth = 2)
+hline(lower, "Lower level", color = color.red, linestyle = hline.style_solid, linewidth = 2)
+
+alertcondition(ta.crossover(index, upper), "WMFI Proxy crossed above upper level", "WMFI Proxy crossed above the upper level")
+alertcondition(ta.crossunder(index, lower), "WMFI Proxy crossed below lower level", "WMFI Proxy crossed below the lower level")
